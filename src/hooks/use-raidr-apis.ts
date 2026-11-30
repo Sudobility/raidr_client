@@ -23,6 +23,8 @@ import type {
   ApiExecuteResult,
   ApiFlow,
   ListQueryParams,
+  RouteRequest,
+  RouteResult,
   Skill,
 } from "@sudobility/raidr_types";
 import { queryKeys } from "./query-keys";
@@ -111,6 +113,21 @@ export const useRaidrExecuteApi = (
   return useMutation({
     mutationFn: ({ apiHost, data, apiKey }) =>
       client.executeApi(apiHost, data, apiKey),
+  });
+};
+
+/** Rank the MCP servers/tools for a request (`POST /route`). A fresh call per submit. */
+export const useRaidrRoute = (
+  networkClient: NetworkClient,
+  baseUrl: string,
+): UseMutationResult<
+  BaseResponse<RouteResult>,
+  Error,
+  { data: RouteRequest; apiKey?: string }
+> => {
+  const client = useRaidrClient(networkClient, baseUrl);
+  return useMutation({
+    mutationFn: ({ data, apiKey }) => client.route(data, apiKey),
   });
 };
 

@@ -27,6 +27,7 @@ export {
   useRaidrApis,
   useRaidrApiSummary,
   useRaidrExecuteApi,
+  useRaidrRoute,
   useRaidrSkillByName,
 } from "./use-raidr-apis";
 export {

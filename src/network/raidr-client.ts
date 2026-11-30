@@ -30,6 +30,8 @@ import {
   type McpSummary,
   type McpUpsertRequest,
   RAIDR_API_KEY_HEADER,
+  type RouteRequest,
+  type RouteResult,
   type Site,
   type SiteCreateRequest,
   type SiteListQueryParams,
@@ -66,6 +68,7 @@ const createApiConfig = (baseUrl: string) => ({
       `/api/v1/apis/${encodeURIComponent(apiHost)}/flow`,
     API_EXECUTE: (apiHost: string) =>
       `/api/v1/apis/${encodeURIComponent(apiHost)}/execute`,
+    ROUTE: "/api/v1/route",
     SKILL_BY_NAME: (name: string) =>
       `/api/v1/skills/by-name/${encodeURIComponent(name)}`,
     SKILLS: "/api/v1/skills",
@@ -237,6 +240,22 @@ export class RaidrClient {
     apiKey?: string,
   ): Promise<BaseResponse<ApiExecuteResult>> {
     return this.request(this.config.ENDPOINTS.API_EXECUTE(apiHost), {
+      method: "POST",
+      body: data,
+      ...(apiKey ? { apiKey } : {}),
+    });
+  }
+
+  /**
+   * `POST /api/v1/route` - rank the MCP servers/tools for a free-text request.
+   * A signed-in user's token rides on the injected client; pass `apiKey` for an
+   * entity-key caller. Needs a user or entity key.
+   */
+  route(
+    data: RouteRequest,
+    apiKey?: string,
+  ): Promise<BaseResponse<RouteResult>> {
+    return this.request(this.config.ENDPOINTS.ROUTE, {
       method: "POST",
       body: data,
       ...(apiKey ? { apiKey } : {}),
