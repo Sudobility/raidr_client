@@ -20,6 +20,7 @@ export {
   useRaidrApis,
   useRaidrApiSummary,
   useRaidrExecuteApi,
+  useRaidrRoute,
   useRaidrSkillByName,
   useRaidrClient,
   useRaidrCrawlJobs,
