@@ -171,6 +171,31 @@ describe("RaidrClient API docs", () => {
     });
   });
 
+  it("routes a free-text request with a POST body and entity key", async () => {
+    const network = new MockNetworkClient();
+    const client = createRaidrClient(network, BASE_URL);
+    const url = `${BASE_URL}/api/v1/route`;
+    network.setMockResponse(url, { data: { success: true } }, "POST");
+    await client.route(
+      { query: "make an image", originHints: ["example.com"], limit: 5 },
+      "raidr_key",
+    );
+    const call = network.getRequests().at(-1)!;
+    expect(call.url).toBe(url);
+    expect(call.method).toBe("POST");
+    expect(call.options?.headers?.["X-API-Key"]).toBe("raidr_key");
+    expect(JSON.parse(call.body as string)).toEqual({
+      query: "make an image",
+      originHints: ["example.com"],
+      limit: 5,
+    });
+
+    await client.route({ query: "make an image" });
+    expect(
+      network.getRequests().at(-1)!.options?.headers?.["X-API-Key"],
+    ).toBeUndefined();
+  });
+
   it("looks a skill up by slug", async () => {
     const network = new MockNetworkClient();
     const client = createRaidrClient(network, BASE_URL);
