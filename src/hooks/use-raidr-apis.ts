@@ -116,7 +116,7 @@ export const useRaidrExecuteApi = (
   });
 };
 
-/** Rank the MCP servers/tools for a request (`POST /route`). A fresh call per submit. */
+/** Rank the API manifests/tools for a request (`POST /route`). A fresh call per submit. */
 export const useRaidrRoute = (
   networkClient: NetworkClient,
   baseUrl: string,

@@ -1,6 +1,6 @@
 /**
  * Hooks for agent skills, keyed by API host (one SKILL.md per host). Same
- * shape as the MCP hooks.
+ * shape as the manifest hooks.
  */
 import {
   useMutation,
@@ -46,7 +46,7 @@ export const useRaidrSkills = (
 
 /**
  * One skill by API host. `retry: false` by default (callers may override it)
- * because the MCP page asks for a skill that often does not exist. Disabled
+ * because the manifest page asks for a skill that often does not exist. Disabled
  * while `apiHost` is empty (not overridable).
  */
 export const useRaidrSkill = (
@@ -60,7 +60,7 @@ export const useRaidrSkill = (
     queryKey: queryKeys.raidr.skill(apiHost),
     queryFn: () => client.getSkill(apiHost),
     staleTime: STALE_TIMES.DETAIL,
-    // A missing skill is a normal state for an MCP, not a failure to retry.
+    // A missing skill is a normal state for an API manifest, not a failure to retry.
     retry: false,
     ...options,
     enabled: apiHost.length > 0 && (options?.enabled ?? true),

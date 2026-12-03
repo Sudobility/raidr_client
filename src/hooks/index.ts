@@ -5,11 +5,11 @@ export { useRaidrClient } from "./use-raidr-client";
 export { useRaidrHealth } from "./use-raidr-health";
 export {
   useRaidrDeleteMcp,
-  useRaidrMcp,
-  useRaidrMcps,
-  useRaidrMcpSummary,
+  useRaidrManifest,
+  useRaidrManifests,
+  useRaidrManifestSummary,
   useRaidrUpsertMcp,
-} from "./use-raidr-mcps";
+} from "./use-raidr-manifests";
 export {
   useRaidrDeleteSkill,
   useRaidrSkill,
@@ -33,7 +33,7 @@ export {
 export {
   useRaidrCrawlJobs,
   useRaidrEnqueueCrawlJobs,
-  useRaidrSiteMcps,
+  useRaidrSiteManifests,
   useRaidrSiteSkills,
 } from "./use-raidr-crawl";
 export { useRaidrInvalidation } from "./use-raidr-invalidation";

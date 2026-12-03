@@ -20,15 +20,14 @@ import {
   type ApiExecuteRequest,
   type ApiExecuteResult,
   type ApiFlow,
+  type ApiManifestRecord,
+  type ApiManifestSummary,
+  type ApiManifestUpsertRequest,
   type CrawlJob,
   type CrawlJobEnqueueRequest,
   type CrawlJobEnqueueResult,
   type CrawlJobListQueryParams,
   type ListQueryParams,
-  type Mcp,
-  MCP_PROXY_PATH,
-  type McpSummary,
-  type McpUpsertRequest,
   RAIDR_API_KEY_HEADER,
   type RouteRequest,
   type RouteResult,
@@ -40,6 +39,7 @@ import {
   type SkillCreateRequest,
   type SkillSummary,
   type SkillUpsertRequest,
+  UTCP_PROXY_PATH,
 } from "@sudobility/raidr_types";
 
 // =============================================================================
@@ -56,10 +56,11 @@ const createApiConfig = (baseUrl: string) => ({
   BASE_URL: baseUrl.replace(/\/+$/, ""),
   ENDPOINTS: {
     HEALTH: "/",
-    MCPS: "/api/v1/mcps",
-    MCP: (apiHost: string) => `/api/v1/mcps/${encodeURIComponent(apiHost)}`,
-    MCP_SUMMARY: (apiHost: string) =>
-      `/api/v1/mcps/${encodeURIComponent(apiHost)}/summary`,
+    MANIFESTS: "/api/v1/manifests",
+    MANIFEST: (apiHost: string) =>
+      `/api/v1/manifests/${encodeURIComponent(apiHost)}`,
+    MANIFEST_SUMMARY: (apiHost: string) =>
+      `/api/v1/manifests/${encodeURIComponent(apiHost)}/summary`,
     APIS: "/api/v1/apis",
     API: (apiHost: string) => `/api/v1/apis/${encodeURIComponent(apiHost)}`,
     API_SUMMARY: (apiHost: string) =>
@@ -77,14 +78,14 @@ const createApiConfig = (baseUrl: string) => ({
       `/api/v1/skills/${encodeURIComponent(apiHost)}/SKILL.md`,
     SITES: "/api/v1/sites",
     SITE: (origin: string) => `/api/v1/sites/${encodeURIComponent(origin)}`,
-    SITE_MCPS: (origin: string) =>
-      `/api/v1/sites/${encodeURIComponent(origin)}/mcps`,
+    SITE_MANIFESTS: (origin: string) =>
+      `/api/v1/sites/${encodeURIComponent(origin)}/manifests`,
     SITE_SKILLS: (origin: string) =>
       `/api/v1/sites/${encodeURIComponent(origin)}/skills`,
     CRAWL_JOBS: "/api/v1/crawl-jobs",
     CRAWL_JOB: (id: string) => `/api/v1/crawl-jobs/${encodeURIComponent(id)}`,
-    MCP_PROXY: (apiHost: string) =>
-      `${MCP_PROXY_PATH}/${encodeURIComponent(apiHost)}`,
+    UTCP_PROXY: (apiHost: string) =>
+      `${UTCP_PROXY_PATH}/${encodeURIComponent(apiHost)}`,
   },
   DEFAULT_HEADERS: {
     "Content-Type": "application/json",
@@ -108,7 +109,7 @@ interface RequestOptions {
 
 /**
  * Append a query string. `undefined` and empty-string values are dropped, so
- * an empty search box yields `/api/v1/mcps` rather than `/api/v1/mcps?q=`.
+ * an empty search box yields `/api/v1/manifests` rather than `/api/v1/manifests?q=`.
  */
 function withQuery(path: string, query?: Record<string, QueryValue>): string {
   if (!query) return path;
@@ -147,9 +148,9 @@ export class RaidrClient {
     return `${this.config.BASE_URL}${this.config.ENDPOINTS.SKILL_MARKDOWN(apiHost)}`;
   }
 
-  /** Absolute URL of the hosted MCP endpoint for an API host. */
-  mcpProxyUrl(apiHost: string): string {
-    return `${this.config.BASE_URL}${this.config.ENDPOINTS.MCP_PROXY(apiHost)}`;
+  /** Absolute URL of the hosted UTCP endpoint endpoint for an API host. */
+  utcpProxyUrl(apiHost: string): string {
+    return `${this.config.BASE_URL}${this.config.ENDPOINTS.UTCP_PROXY(apiHost)}`;
   }
 
   /**
@@ -184,23 +185,30 @@ export class RaidrClient {
     return this.request(this.config.ENDPOINTS.HEALTH);
   }
 
-  // ---- MCPs ----
+  // ---- API manifests ----
 
-  /** `GET /api/v1/mcps` - one page of MCP summaries (`q`/`limit`/`offset`). */
-  getMcps(params?: ListQueryParams): Promise<PaginatedResponse<McpSummary>> {
-    return this.request(this.config.ENDPOINTS.MCPS, { query: { ...params } });
+  /** `GET /api/v1/manifests` - one page of API manifest summaries (`q`/`limit`/`offset`). */
+  getManifests(
+    params?: ListQueryParams,
+  ): Promise<PaginatedResponse<ApiManifestSummary>> {
+    return this.request(this.config.ENDPOINTS.MANIFESTS, {
+      query: { ...params },
+    });
   }
 
-  /** `GET /api/v1/mcps/:apiHost` - one MCP with its full manifest. */
+  /** `GET /api/v1/manifests/:apiHost` - one API manifest with its full manifest. */
   /**
-   * One MCP with its full manifest. Needs a signed-in user or an entity API
+   * One API manifest with its full manifest. Needs a signed-in user or an entity API
    * key: in the browser the Firebase-aware NetworkClient adds the token
    * itself; elsewhere pass `apiKey` (`raidr_...`), sent as X-API-Key.
-   * Anonymous callers get 401; use {@link getMcpSummary} for them.
+   * Anonymous callers get 401; use {@link getManifestSummary} for them.
    */
-  getMcp(apiHost: string, apiKey?: string): Promise<BaseResponse<Mcp>> {
+  getManifest(
+    apiHost: string,
+    apiKey?: string,
+  ): Promise<BaseResponse<ApiManifestRecord>> {
     return this.request(
-      this.config.ENDPOINTS.MCP(apiHost),
+      this.config.ENDPOINTS.MANIFEST(apiHost),
       apiKey ? { apiKey } : {},
     );
   }
@@ -247,7 +255,7 @@ export class RaidrClient {
   }
 
   /**
-   * `POST /api/v1/route` - rank the MCP servers/tools for a free-text request.
+   * `POST /api/v1/route` - rank the API manifests/tools for a free-text request.
    * A signed-in user's token rides on the injected client; pass `apiKey` for an
    * entity-key caller. Needs a user or entity key.
    */
@@ -278,39 +286,44 @@ export class RaidrClient {
     return this.request(this.config.ENDPOINTS.SKILL_BY_NAME(name));
   }
 
-  /** Public top-level info for one MCP (no manifest); no auth needed. */
-  getMcpSummary(apiHost: string): Promise<BaseResponse<McpSummary>> {
-    return this.request(this.config.ENDPOINTS.MCP_SUMMARY(apiHost));
+  /** Public top-level info for one API manifest (no manifest); no auth needed. */
+  getManifestSummary(
+    apiHost: string,
+  ): Promise<BaseResponse<ApiManifestSummary>> {
+    return this.request(this.config.ENDPOINTS.MANIFEST_SUMMARY(apiHost));
   }
 
-  /** `POST /api/v1/mcps` - create an MCP; needs the shared write key. */
+  /** `POST /api/v1/manifests` - create an API manifest; needs the shared write key. */
   createMcp(
     apiKey: string,
-    data: McpUpsertRequest,
-  ): Promise<BaseResponse<Mcp>> {
-    return this.request(this.config.ENDPOINTS.MCPS, {
+    data: ApiManifestUpsertRequest,
+  ): Promise<BaseResponse<ApiManifestRecord>> {
+    return this.request(this.config.ENDPOINTS.MANIFESTS, {
       method: "POST",
       body: data,
       apiKey,
     });
   }
 
-  /** `PUT /api/v1/mcps/:apiHost` - create or replace; needs the write key. */
+  /** `PUT /api/v1/manifests/:apiHost` - create or replace; needs the write key. */
   upsertMcp(
     apiKey: string,
     apiHost: string,
-    data: McpUpsertRequest,
-  ): Promise<BaseResponse<Mcp>> {
-    return this.request(this.config.ENDPOINTS.MCP(apiHost), {
+    data: ApiManifestUpsertRequest,
+  ): Promise<BaseResponse<ApiManifestRecord>> {
+    return this.request(this.config.ENDPOINTS.MANIFEST(apiHost), {
       method: "PUT",
       body: data,
       apiKey,
     });
   }
 
-  /** `DELETE /api/v1/mcps/:apiHost` - needs the write key. */
-  deleteMcp(apiKey: string, apiHost: string): Promise<BaseResponse<Mcp>> {
-    return this.request(this.config.ENDPOINTS.MCP(apiHost), {
+  /** `DELETE /api/v1/manifests/:apiHost` - needs the write key. */
+  deleteMcp(
+    apiKey: string,
+    apiHost: string,
+  ): Promise<BaseResponse<ApiManifestRecord>> {
+    return this.request(this.config.ENDPOINTS.MANIFEST(apiHost), {
       method: "DELETE",
       apiKey,
     });
@@ -369,7 +382,7 @@ export class RaidrClient {
 
   /**
    * `GET /api/v1/sites` - one page of sites. `apiHost` narrows to sites seen
-   * calling that host (the MCP detail page uses it).
+   * calling that host (the manifest detail page uses it).
    */
   getSites(params?: SiteListQueryParams): Promise<PaginatedResponse<Site>> {
     return this.request(this.config.ENDPOINTS.SITES, { query: { ...params } });
@@ -413,9 +426,11 @@ export class RaidrClient {
     });
   }
 
-  /** `GET /api/v1/sites/:origin/mcps` - the MCP servers made from a site (summaries). */
-  getSiteMcps(origin: string): Promise<BaseResponse<McpSummary[]>> {
-    return this.request(this.config.ENDPOINTS.SITE_MCPS(origin));
+  /** `GET /api/v1/sites/:origin/manifests` - the API manifests made from a site (summaries). */
+  getSiteManifests(
+    origin: string,
+  ): Promise<BaseResponse<ApiManifestSummary[]>> {
+    return this.request(this.config.ENDPOINTS.SITE_MANIFESTS(origin));
   }
 
   /** `GET /api/v1/sites/:origin/skills` - the skills made from a site (summaries). */

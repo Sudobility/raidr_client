@@ -19,9 +19,9 @@ describe("RaidrClient", () => {
   });
 
   it("GETs the catalog with query params and no api key", async () => {
-    const url = `${BASE_URL}/api/v1/mcps?q=example&limit=10&offset=20`;
+    const url = `${BASE_URL}/api/v1/manifests?q=example&limit=10&offset=20`;
     network.setMockResponse(url, { data: { success: true, data: [] } }, "GET");
-    await client.getMcps({ q: "example", limit: 10, offset: 20 });
+    await client.getManifests({ q: "example", limit: 10, offset: 20 });
     const call = network.getRequests().at(-1)!;
     expect(call.url).toBe(url);
     expect(call.options?.headers?.["X-API-Key"]).toBeUndefined();
@@ -54,20 +54,20 @@ describe("RaidrClient", () => {
     expect(client.skillMarkdownUrl("api.example.com")).toBe(
       `${BASE_URL}/api/v1/skills/api.example.com/SKILL.md`,
     );
-    expect(client.mcpProxyUrl("api.example.com")).toBe(
-      `${BASE_URL}/mcp/api.example.com`,
+    expect(client.utcpProxyUrl("api.example.com")).toBe(
+      `${BASE_URL}/utcp/api.example.com`,
     );
     expect(network.getRequests()).toHaveLength(0);
   });
 });
 
-describe("RaidrClient MCP auth", () => {
+describe("RaidrClient manifest auth", () => {
   it("fetches the public summary without credentials", async () => {
     const network = new MockNetworkClient();
     const client = createRaidrClient(network, BASE_URL);
-    const url = `${BASE_URL}/api/v1/mcps/api.example.com/summary`;
+    const url = `${BASE_URL}/api/v1/manifests/api.example.com/summary`;
     network.setMockResponse(url, { data: { success: true } }, "GET");
-    await client.getMcpSummary("api.example.com");
+    await client.getManifestSummary("api.example.com");
     const call = network.getRequests().at(-1)!;
     expect(call.url).toBe(url);
     expect(call.options?.headers?.["X-API-Key"]).toBeUndefined();
@@ -76,13 +76,13 @@ describe("RaidrClient MCP auth", () => {
   it("sends an entity API key on the full manifest when given one", async () => {
     const network = new MockNetworkClient();
     const client = createRaidrClient(network, BASE_URL);
-    const url = `${BASE_URL}/api/v1/mcps/api.example.com`;
+    const url = `${BASE_URL}/api/v1/manifests/api.example.com`;
     network.setMockResponse(url, { data: { success: true } }, "GET");
-    await client.getMcp("api.example.com", "raidr_abc");
+    await client.getManifest("api.example.com", "raidr_abc");
     expect(network.getRequests().at(-1)!.options?.headers?.["X-API-Key"]).toBe(
       "raidr_abc",
     );
-    await client.getMcp("api.example.com");
+    await client.getManifest("api.example.com");
     expect(
       network.getRequests().at(-1)!.options?.headers?.["X-API-Key"],
     ).toBeUndefined();
@@ -90,19 +90,19 @@ describe("RaidrClient MCP auth", () => {
 });
 
 describe("RaidrClient crawl queue and site associations", () => {
-  it("reads a site's MCP servers and skills with the origin encoded", async () => {
+  it("reads a site's API manifests and skills with the origin encoded", async () => {
     const network = new MockNetworkClient();
     const client = createRaidrClient(network, BASE_URL);
-    const mcps = `${BASE_URL}/api/v1/sites/https%3A%2F%2Fsuno.com/mcps`;
+    const apiManifests = `${BASE_URL}/api/v1/sites/https%3A%2F%2Fsuno.com/manifests`;
     const skills = `${BASE_URL}/api/v1/sites/https%3A%2F%2Fsuno.com/skills`;
-    network.setMockResponse(mcps, { data: { success: true, data: [] } }, "GET");
+    network.setMockResponse(apiManifests, { data: { success: true, data: [] } }, "GET");
     network.setMockResponse(
       skills,
       { data: { success: true, data: [] } },
       "GET",
     );
-    await client.getSiteMcps("https://suno.com");
-    expect(network.getRequests().at(-1)!.url).toBe(mcps);
+    await client.getSiteManifests("https://suno.com");
+    expect(network.getRequests().at(-1)!.url).toBe(apiManifests);
     await client.getSiteSkills("https://suno.com");
     expect(network.getRequests().at(-1)!.url).toBe(skills);
   });

@@ -4,8 +4,8 @@ import { queryKeys } from "../query-keys";
 describe("queryKeys", () => {
   it("nests under the raidr root", () => {
     expect(queryKeys.raidr.all()).toEqual(["raidr"]);
-    expect(queryKeys.raidr.mcps({ q: "x" })).toEqual(["raidr", "mcps", { q: "x" }]);
-    expect(queryKeys.raidr.mcp("api.example.com")).toEqual(["raidr", "mcp", "api.example.com"]);
+    expect(queryKeys.raidr.apiManifests({ q: "x" })).toEqual(["raidr", "apiManifests", { q: "x" }]);
+    expect(queryKeys.raidr.manifest("api.example.com")).toEqual(["raidr", "manifest", "api.example.com"]);
     expect(queryKeys.raidr.sites()).toEqual(["raidr", "sites"]);
   });
 });
